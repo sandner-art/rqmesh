@@ -230,6 +230,25 @@ def test_partial_recover_two_levels_catmull_clark():
     assert sum(frozenset(f) in got for f in F) >= 0.9 * len(F)
 
 
+def test_partial_recover_limit_surface():
+    """Blender's Use Limit Surface (its default) moves the last level onto the limit surface; partial Recover fits
+    that through the limit stencils and returns the true cage positions, not a least-squares compromise."""
+    from rqmesh import subdiv, partial
+    V, F = torus(12, 8)
+    Vd, Fd = subdiv.resubdivide(V, F, 'cc', 2)
+    Vd = subdiv.limit_operator(Fd, len(Vd)).dot(np.asarray(Vd, float))
+    Ve, Fe = _inset_quad(Vd, [list(f) for f in Fd], 0)
+    r = partial.unsubdivide_partial(Ve, Fe, levels=2)
+    ok, nb = _valid_mesh(r['F'])
+    assert ok and nb == 0 and [l['scheme'] for l in r['levels']] == ['cc_limit', 'cc']
+    assert max(l['residual_rel'] for l in r['levels']) < 1e-6
+    cage = [u for u, o in enumerate(r['orig']) if o < len(V)]
+    err = np.linalg.norm(r['V'][cage] - np.asarray(V, float)[[r['orig'][u] for u in cage]], axis=1)
+    assert np.mean(err < 1e-6) >= 0.9                              # all but the vertices shared with the edit
+    plain = partial.unsubdivide_partial(Ve, Fe, levels=2, schemes=('simple', 'cc'))
+    assert plain['levels'][0]['residual_rel'] > 1e-4               # without the limit scheme no fit is exact
+
+
 def _skinned_tube(n=64, m=16, band=0.1):
     """Open tube along z, two bones blending over |z| < band (an elbow)."""
     z = np.linspace(-1, 1, n); t = np.linspace(0, 2 * np.pi, m, endpoint=False)

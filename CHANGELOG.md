@@ -30,3 +30,5 @@ First public version, carved out of thirteen internal research rounds.
   through the recovered levels, diffusion noise).
 - `uvlayout.trim_layout(group=True)` joins adjacent strips by dynamic programming; `masks.exposure` (ambient
   occlusion by rays through a voxel grid of the solid) and `masks.vertex_normals`.
+- `partial.unsubdivide_partial`: scheme 'cc_limit' (Catmull-Clark with Blender's *Use Limit Surface*), fitted
+  through the limit stencils at the first level, so the cage comes back exactly from limit-surface meshes.
